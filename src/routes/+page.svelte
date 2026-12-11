@@ -1,7 +1,5 @@
 <script>
   import { onMount } from 'svelte';
-  // import relatif: tidak bergantung pada alias $lib / #lib
-  // (kalau yang kamu pakai supabaseClient.js, ganti jadi '../lib/supabaseClient.js')
   import { supabase } from '../lib/supabase.js';
 
   // GANTI dengan nomor WhatsApp toko (awali 62, tanpa +, spasi, atau 0)
@@ -97,6 +95,7 @@
 
   async function bukaJual() {
     galat = '';
+    menu = false;
     modal = 'jual';
     const { data, error } = await supabase.from('penjualan').select('*').order('id', { ascending: false });
     if (error) galat = jelas(error);
@@ -151,6 +150,7 @@
   function bukaPesan(p = null) {
     dipilih = p;
     galat = '';
+    menu = false;
     modal = 'pesan';
   }
 
@@ -227,6 +227,7 @@
 
   async function masuk(e) {
     e.preventDefault();
+    if (sibuk) return;
     sibuk = true;
     galat = '';
     pesanAuth = '';
@@ -278,6 +279,7 @@
     galat = '';
     pesanAuth = '';
     modeDaftar = false;
+    menu = false;
     modal = 'login';
   }
 
@@ -291,6 +293,7 @@
     fileFoto = null;
     galat = '';
     info = '';
+    menu = false;
     modal = 'produk';
   }
 
@@ -388,6 +391,8 @@
 <svelte:head>
   <title>Projeck Hafiz - Dekorasi &amp; Bakket Cantik</title>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- Ikon Google (Material Symbols) -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-25..200&display=block" rel="stylesheet" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#ec0a6f" />
 </svelte:head>
@@ -402,27 +407,25 @@
       <div><strong>Projeck Hafiz</strong><small>Dekorasi &amp; Bakket Cantik</small></div>
     </div>
     <nav onclickcapture={() => (menu = false)}>
-      <a href="#atas">🏠 Beranda</a>
-      <a href="#produk">🎈 Lihat produk</a>
-      <a href={IG} target="_blank" rel="noopener">📷 dekorasihafiz</a>
-      <a href={FB} target="_blank" rel="noopener">💙 anis.khoerunisa.16</a>
-      <a href="https://maps.google.com/?q=Kota+Batam" target="_blank" rel="noopener">📍 Lokasi Kota Batam</a>
-      <button onclick={() => bukaPesan()}>🎨 Custom Dekorasi</button>
+      <a href="#atas"><span class="ms">home</span> Beranda</a>
+      <a href="#produk"><span class="ms">celebration</span> Lihat produk</a>
+      <a href={IG} target="_blank" rel="noopener"><span class="ms">photo_camera</span> dekorasihafiz</a>
+      <a href={FB} target="_blank" rel="noopener"><span class="ms">thumb_up</span> anis.khoerunisa.16</a>
+      <a href="https://maps.google.com/?q=Kota+Batam" target="_blank" rel="noopener"><span class="ms">location_on</span> Lokasi Kota Batam</a>
+      <button onclick={() => bukaPesan()}><span class="ms">palette</span> Custom Dekorasi</button>
     </nav>
     <small class="hak">© 2026 Projeck Hafiz</small>
   </aside>
 
   <main>
     <header>
-      <button class="burger" onclick={() => (menu = !menu)} aria-label="Menu">☰</button>
+      <button class="burger" onclick={() => (menu = !menu)} aria-label="Menu"><span class="ms">menu</span></button>
       <strong>Projeck Hafiz</strong>
       <div class="kelola">
         {#if isAdmin}
-          <button class="btn" onclick={() => bukaForm()}>＋ Barang</button>
-          <button class="btn" onclick={bukaJual}>📊 Penjualan</button>
-          <button class="btn garis" onclick={keluar}>Keluar</button>
+          <span class="lencana"><span class="ms">verified_user</span> Admin</span>
         {:else}
-          <button class="btn garis" onclick={bukaLogin}>👤 Admin</button>
+          <button class="btn garis" onclick={bukaLogin}><span class="ms">admin_panel_settings</span> Admin</button>
         {/if}
       </div>
     </header>
@@ -439,7 +442,7 @@
           {/each}
         </div>
       {:else}
-        <p class="kosong">🎈 Momen spesial, dekor yang berkesan</p>
+        <p class="kosong"><span class="ms besar">celebration</span><br />Momen spesial, dekor yang berkesan</p>
       {/if}
     </section>
 
@@ -450,13 +453,16 @@
     </ol>
 
     <div class="tabs" id="produk">
-      {#each [['Dekorasi', '🎈 Dekorasi'], ['Bakket', '🎁 Bakket/asset']] as [id, label] (id)}
-        <button class="pil" class:on={tab === id} onclick={() => { tab = id; aktif = 'Semua'; }}>{label}</button>
+      {#each [['Dekorasi', 'celebration', 'Dekorasi'], ['Bakket', 'redeem', 'Bakket/asset']] as [id, ikon, label] (id)}
+        <button class="pil" class:on={tab === id} onclick={() => { tab = id; aktif = 'Semua'; }}><span class="ms">{ikon}</span> {label}</button>
       {/each}
     </div>
 
     <div class="filter">
-      <input type="search" placeholder="🔍 Cari produk..." aria-label="Cari produk" bind:value={cari} />
+      <label class="cari">
+        <span class="ms">search</span>
+        <input type="search" placeholder="Cari produk..." aria-label="Cari produk" bind:value={cari} />
+      </label>
       {#if tab === 'Dekorasi'}
         <div class="chips">
           {#each daftarKategori as k (k)}
@@ -476,27 +482,27 @@
     {:else if !tampil.length}
       <p class="kosong">Belum ada produk di sini.</p>
     {:else}
-      <div class="grid">
+      <div class="grid" class:admin={isAdmin}>
         {#each tampil as p (p.id)}
           <article>
             <button class="foto" onclick={() => lihat(p)} aria-label={`Lihat ${p.nama}`}>
-              {#if p.gambar_url}<img src={p.gambar_url} alt={p.nama} loading="lazy" />{:else}🎈{/if}
-              <span>{p.kategori}</span>
+              {#if p.gambar_url}<img src={p.gambar_url} alt={p.nama} loading="lazy" />{:else}<span class="ms besar">image</span>{/if}
+              <span class="kat">{p.kategori}</span>
               <em>{kode(p)}</em>
             </button>
             <div class="isi">
               <h2>{p.nama}</h2>
-              {#if Number(p.rating) > 0}<span class="rating">★ {Number(p.rating).toFixed(1)}</span>{/if}
+              {#if Number(p.rating) > 0}<span class="rating"><span class="ms penuh">star</span> {Number(p.rating).toFixed(1)}</span>{/if}
               <p>{p.deskripsi}</p>
               <b class="harga">{rupiah(p.harga)}</b>
               <div class="kelola">
-                <button class="btn garis" onclick={() => lihat(p)}>👀 Lihat</button>
-                <button class="btn" onclick={() => bukaPesan(p)}>Pesan 💕</button>
+                <button class="btn garis" onclick={() => lihat(p)}><span class="ms">visibility</span> Lihat</button>
+                <button class="btn" onclick={() => bukaPesan(p)}>Pesan <span class="ms penuh">favorite</span></button>
               </div>
               {#if isAdmin}
                 <div class="kelola">
-                  <button class="btn garis" onclick={() => bukaForm(p)}>Edit</button>
-                  <button class="btn garis" onclick={() => hapus(p)}>Hapus</button>
+                  <button class="btn garis" onclick={() => bukaForm(p)}><span class="ms">edit</span> Edit</button>
+                  <button class="btn garis" onclick={() => hapus(p)}><span class="ms">delete</span> Hapus</button>
                 </div>
               {/if}
             </div>
@@ -509,21 +515,28 @@
 
 {#if sambutan}
   <div class="sambutan">
-    <button class="x" onclick={() => (sambutan = false)} aria-label="Tutup">×</button>
-    <h3>Selamat Datang 👋</h3>
+    <button class="x" onclick={() => (sambutan = false)} aria-label="Tutup"><span class="ms">close</span></button>
+    <h3><span class="ms">waving_hand</span> Selamat Datang</h3>
     <p>Terima kasih sudah mengunjungi Projeck Hafiz. Silakan pilih produk dekorasi atau bakket.</p>
     <button class="btn" onclick={() => (sambutan = false)}>Mulai Belanja</button>
   </div>
 {/if}
 
-<div class="bawah">
-  <a href="#atas">🏠<span>Beranda</span></a>
-  <a href="#produk">🎈<span>Produk</span></a>
-  <button onclick={() => bukaPesan()}>🎨<span>Custom</span></button>
-  <a href={linkWA('Halo Projeck Hafiz, saya mau tanya.')} target="_blank" rel="noopener">💬<span>Chat</span></a>
+<!-- Navbar bawah: customer 4 menu, admin 5 menu (Tambah Barang & Penjualan ada di sini) -->
+<div class="bawah" class:admin={isAdmin}>
+  <a href="#atas"><span class="ms">home</span><span>Beranda</span></a>
+  <a href="#produk"><span class="ms">celebration</span><span>Produk</span></a>
+  {#if isAdmin}
+    <button onclick={() => bukaForm()}><span class="ms">add_circle</span><span>Barang</span></button>
+    <button onclick={bukaJual}><span class="ms">receipt_long</span><span>Penjualan</span></button>
+    <button onclick={keluar}><span class="ms">logout</span><span>Keluar</span></button>
+  {:else}
+    <button onclick={() => bukaPesan()}><span class="ms">palette</span><span>Custom</span></button>
+    <a href={linkWA('Halo Projeck Hafiz, saya mau tanya.')} target="_blank" rel="noopener"><span class="ms">chat</span><span>Chat</span></a>
+  {/if}
 </div>
 
-<a class="melayang" href={linkWA('Halo Projeck Hafiz, saya mau tanya.')} target="_blank" rel="noopener" aria-label="Chat WhatsApp">💬</a>
+<a class="melayang" href={linkWA('Halo Projeck Hafiz, saya mau tanya.')} target="_blank" rel="noopener" aria-label="Chat WhatsApp"><span class="ms">chat</span></a>
 
 {#if modal}
   <div class="overlay">
@@ -533,12 +546,12 @@
           {#if dipilih.gambar_url}<img src={dipilih.gambar_url} alt={dipilih.nama} />{/if}
           <small>Produk {kode(dipilih)} · {dipilih.kategori}</small>
           <h3>{dipilih.nama}</h3>
-          {#if Number(dipilih.rating) > 0}<span class="rating">★ {Number(dipilih.rating).toFixed(1)}</span>{/if}
+          {#if Number(dipilih.rating) > 0}<span class="rating"><span class="ms penuh">star</span> {Number(dipilih.rating).toFixed(1)}</span>{/if}
           <p>{dipilih.deskripsi}</p>
           <b class="harga">{rupiah(dipilih.harga)}</b>
           <div class="kelola">
             <button class="btn garis" onclick={tutup}>Tutup</button>
-            <button class="btn" onclick={() => bukaPesan(dipilih)}>Pesan 💕</button>
+            <button class="btn" onclick={() => bukaPesan(dipilih)}>Pesan <span class="ms penuh">favorite</span></button>
           </div>
         </div>
       {:else if modal === 'pesan'}
@@ -551,7 +564,7 @@
           {#if galat}<p class="notif salah">{galat}</p>{/if}
           <div class="kelola">
             <button type="button" class="btn garis" onclick={tutup}>Batal</button>
-            <button class="btn wa">Kirim ke WhatsApp</button>
+            <button class="btn wa"><span class="ms">send</span> Kirim ke WhatsApp</button>
           </div>
           <small>Data pesanan ini disimpan untuk keperluan admin toko.</small>
         </form>
@@ -566,13 +579,13 @@
           </div>
           <div class="kelola">
             <button class="btn garis" onclick={tutup}>Tutup</button>
-            <button class="btn garis" onclick={bukaJual}>Muat ulang</button>
-            <button class="btn" onclick={unduhCSV} disabled={!jual.length}>Unduh CSV</button>
+            <button class="btn garis" onclick={bukaJual}><span class="ms">refresh</span> Muat ulang</button>
+            <button class="btn" onclick={unduhCSV} disabled={!jual.length}><span class="ms">download</span> CSV</button>
           </div>
           {#if galat}<p class="notif salah">{galat}</p>{/if}
 
           <details>
-            <summary>＋ Catat booking manual</summary>
+            <summary><span class="ms">add</span> Catat booking manual</summary>
             <form onsubmit={catat}>
               <label>Nama pembooking <input bind:value={booking.nama} required maxlength="100" /></label>
               <label>Tanggal acara <input type="date" bind:value={booking.tanggal_acara} required /></label>
@@ -587,17 +600,17 @@
             <div class="pesanan" class:beres={j.status === 'Selesai'}>
               <b>{j.nama} · {j.status === 'Baru' || j.status === 'Diproses' ? 'Menunggu' : j.status}</b>
               <span>{j.produk_nomor ? kode({ nomor: j.produk_nomor }) : ''} {j.produk_nama}</span>
-              <span>📍 {j.alamat}</span>
-              {#if j.catatan}<span>📝 {j.catatan}</span>{/if}
+              <span class="baris"><span class="ms">location_on</span> {j.alamat}</span>
+              {#if j.catatan}<span class="baris"><span class="ms">sticky_note_2</span> {j.catatan}</span>{/if}
               <label>Tanggal acara <input type="date" value={j.tanggal_acara} disabled={j.status === 'Selesai'} onchange={(e) => e.currentTarget.value && ubahJual(j, { tanggal_acara: e.currentTarget.value })} /></label>
               <label>Harga (Rp) <input type="number" min="0" value={j.harga} disabled={j.status === 'Selesai'} onchange={(e) => ubahJual(j, { harga: Number(e.currentTarget.value) })} /></label>
               <div class="kelola">
                 {#if j.status === 'Selesai'}
                   <button class="btn garis" onclick={() => ubahJual(j, { status: 'Baru' })}>Batalkan approve</button>
                 {:else}
-                  <button class="btn wa" onclick={() => approve(j)}>✅ Approve selesai</button>
+                  <button class="btn wa" onclick={() => approve(j)}><span class="ms">check_circle</span> Approve selesai</button>
                 {/if}
-                <button class="btn garis" onclick={() => hapusJual(j)}>Hapus</button>
+                <button class="btn garis" onclick={() => hapusJual(j)}><span class="ms">delete</span> Hapus</button>
               </div>
             </div>
           {:else}
@@ -647,8 +660,33 @@
 <style>
   :global(*) { box-sizing: border-box; }
   :global(body) { margin: 0; background: #fff5f9; color: #4a2438; font-family: 'Nunito', system-ui, sans-serif; }
+  :global(html) { scroll-behavior: smooth; scroll-padding-top: 90px; }
   button, input, select, textarea { font: inherit; }
   button { cursor: pointer; color: inherit; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* ikon Google Material Symbols */
+  .ms {
+    font-family: 'Material Symbols Rounded';
+    font-weight: 500;
+    font-style: normal;
+    font-size: 20px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+    flex: none;
+    user-select: none;
+    font-variation-settings: 'FILL' 0, 'GRAD' 0, 'opsz' 24;
+    -webkit-font-smoothing: antialiased;
+  }
+  .ms.penuh { font-variation-settings: 'FILL' 1, 'GRAD' 0, 'opsz' 24; }
+  .ms.besar { font-size: 52px; }
+  .rating .ms { font-size: 16px; }
+
   .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
   aside { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 22px; padding: 24px 18px; overflow-y: auto; color: #fff; background: linear-gradient(#ec0a6f, #ff7ab8); }
   .profil { display: flex; align-items: center; gap: 12px; }
@@ -657,11 +695,15 @@
   .logo { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: #f8d9a8; color: #6b3d12; font-weight: 800; }
   .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   nav { display: grid; gap: 10px; }
-  nav a, nav button { padding: 14px; border: 0; border-radius: 16px; background: #ffffff22; color: #fff; text-align: left; text-decoration: none; font-size: 14px; font-weight: 600; }
+  nav a, nav button { display: flex; align-items: center; gap: 10px; padding: 14px; border: 0; border-radius: 16px; background: #ffffff22; color: #fff; text-align: left; text-decoration: none; font-size: 14px; font-weight: 600; }
   .hak { margin-top: auto; }
-  main { padding: 16px clamp(12px, 3vw, 36px) 100px; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 18px; border-radius: 20px; background: #ffffff; }
+  main { padding: 16px clamp(12px, 3vw, 36px) 110px; }
+
+  header { position: sticky; top: 8px; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 14px 18px; border-radius: 20px; background: #ffffff; box-shadow: 0 8px 24px #e8398a22; }
   header strong { color: #ff2e8a; }
+  header .kelola { margin-left: auto; flex-wrap: wrap; }
+  .lencana { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 30px; background: #ffe8f2; color: #d6106a; font-size: 13px; font-weight: 700; }
+  .burger { display: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: #f0147a; color: #fff; place-items: center; }
 
   .iklan { position: relative; margin: 20px 0; height: clamp(200px, 40vw, 480px); border: 3px solid #ff9fca; border-radius: 26px; overflow: hidden; background: #ffffff; }
   .gambar { width: 100%; height: 100%; padding: 0; border: 0; background: none; }
@@ -672,92 +714,114 @@
   .titik button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 9px; background: #fff8; }
   .titik button.on { width: 24px; background: #ff2e8a; }
 
+  .cara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; }
+  .cara li { padding: 12px; border-radius: 14px; background: #ffffff; font-size: 13px; }
+  .cara b { display: block; color: #ff9fca; }
+
   .tabs, .chips { display: flex; gap: 10px; overflow-x: auto; }
-  .pil { flex: none; padding: 10px 18px; border: 1px solid #ff9fca66; border-radius: 30px; background: transparent; font-size: 13px; font-weight: 600; }
+  .pil { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border: 1px solid #ff9fca66; border-radius: 30px; background: transparent; font-size: 13px; font-weight: 600; }
   .pil.on, .btn { background: #f0147a; border-color: #f0147a; color: #fff; }
   .filter { display: grid; gap: 12px; margin: 16px 0; padding: 16px; border-radius: 20px; background: #ffffff; }
   input, select, textarea { width: 100%; padding: 12px 14px; border: 1px solid #ff9fca88; border-radius: 14px; background: #fff5f9; color: #4a2438; color-scheme: light; }
+  .cari { position: relative; display: block; }
+  .cari .ms { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #d6106a; pointer-events: none; }
+  .cari input { padding-left: 42px; }
 
+  /* Grid produk: desktop auto-fill; HP customer = 2 kolom; HP admin = 1 kolom */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-  article { display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: #ffffff; }
-  .foto { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; font-size: 50px; }
-  .foto span { position: absolute; top: 10px; left: 10px; padding: 4px 12px; border-radius: 20px; background: #fff; color: #e0106f; font-size: 11px; font-weight: 700; }
+  article { display: flex; flex-direction: column; overflow: hidden; border: 2px solid #ffd6e8; border-radius: 20px; background: #ffffff; box-shadow: 0 8px 22px #e8398a14; transition: transform .2s; }
+  article:hover { transform: translateY(-4px); }
+  .foto { position: relative; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: #ffe8f2; color: #ff9fca; aspect-ratio: 4 / 3; overflow: hidden; }
+  .foto .kat { position: absolute; top: 10px; left: 10px; padding: 4px 12px; border-radius: 20px; background: #fff; color: #e0106f; font-size: 11px; font-weight: 700; }
+  .foto em { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 20px; background: #4a2438; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
   .isi { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 13px; }
   .isi h2 { margin: 0; font-size: 15px; }
   .isi p { flex: 1; margin: 0; color: #8a6275; font-size: 12px; }
-  .rating { color: #c27c00; font-size: 12px; }
+  .rating { display: inline-flex; align-items: center; gap: 3px; color: #c27c00; font-size: 12px; }
   .harga { color: #d6106a; font-size: 17px; }
 
-  .btn { padding: 10px 14px; border: 1px solid #f0147a; border-radius: 30px; font-size: 13px; font-weight: 700; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border: 1px solid #f0147a; border-radius: 30px; font-size: 13px; font-weight: 700; }
+  .btn .ms { font-size: 18px; }
   .btn.garis { background: transparent; color: #d6106a; }
   .btn.wa { background: #25d366; border-color: #25d366; color: #06301a; }
   .kelola { display: flex; gap: 8px; }
-  form .kelola .btn, .isi .kelola .btn { flex: 1; }
+  form .kelola .btn, .isi .kelola .btn, .detail .kelola .btn { flex: 1; }
+  .isi .kelola .btn { padding: 9px 6px; font-size: 12px; }
   .notif { padding: 11px 14px; border-radius: 12px; background: #dcf5e4; font-size: 13px; }
   .salah { background: #ffe1e4; }
   .kosong { padding: 60px 12px; text-align: center; color: #8a6275; }
+  .kosong .besar { color: #ff9fca; }
 
   .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: #000b; }
   .kotak, .sambutan { border: 2px solid #ff9fca; border-radius: 22px; background: #ffffff; padding: 22px; }
   .kotak { width: min(430px, 100%); max-height: 92dvh; overflow-y: auto; }
+  .kotak.lebar { width: min(680px, 100%); }
   form { display: grid; gap: 12px; }
   form h3 { margin: 0; }
   label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
   .pratinjau { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; }
-  .sambutan { position: fixed; right: 16px; bottom: 90px; z-index: 6; width: min(380px, calc(100% - 32px)); font-size: 13px; }
-  .sambutan h3 { margin-top: 0; }
-  .x { position: absolute; top: 8px; right: 12px; border: 0; background: none; font-size: 24px; }
-  .melayang { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #25d366; font-size: 28px; text-decoration: none; }
 
-  :global(html) { scroll-behavior: smooth; scroll-padding-top: 90px; }
-  header { position: sticky; top: 8px; z-index: 5; justify-content: flex-start; box-shadow: 0 8px 24px #e8398a22; }
-  header .kelola { margin-left: auto; }
-  .burger { width: 42px; height: 42px; border: 0; border-radius: 12px; background: #f0147a; color: #fff; font-size: 22px; }
-  .cara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; }
-  .cara li { padding: 12px; border-radius: 14px; background: #ffffff; font-size: 13px; }
-  .cara b { display: block; color: #ff9fca; }
+  .sambutan { position: fixed; right: 16px; bottom: 90px; z-index: 6; width: min(380px, calc(100% - 32px)); font-size: 13px; }
+  .sambutan h3 { display: flex; align-items: center; gap: 8px; margin-top: 0; }
+  .x { position: absolute; top: 8px; right: 10px; display: grid; place-items: center; padding: 4px; border: 0; background: none; }
+
+  .melayang { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #25d366; color: #06301a; text-decoration: none; box-shadow: 0 8px 20px #0003; }
+  .melayang .ms { font-size: 30px; }
+
+  /* Navbar bawah */
   .bawah, .tirai { display: none; }
+  .bawah a, .bawah button { display: grid; justify-items: center; gap: 2px; padding: 4px 0; border: 0; background: none; color: #4a2438; text-decoration: none; }
+  .bawah .ms { font-size: 24px; }
+  .bawah span:last-child { font-size: 11px; font-weight: 700; }
+  .bawah a:hover, .bawah button:hover { color: #d6106a; }
+  /* admin: navbar bawah tampil juga di desktop (melayang di tengah area konten) */
+  .bawah.admin {
+    position: fixed; z-index: 7; bottom: 14px; left: calc(50% + 140px); transform: translateX(-50%);
+    width: min(540px, calc(100% - 320px)); display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 8px 6px; border: 2px solid #ffd6e8; border-radius: 26px; background: #ffffff; box-shadow: 0 10px 30px #e8398a40;
+  }
+
+  .detail { display: grid; gap: 10px; }
+  .detail img { width: 100%; max-height: 55dvh; object-fit: contain; border-radius: 18px; background: #ffe8f2; }
+  .detail h3, .detail p { margin: 0; }
+  .detail p { white-space: pre-line; font-size: 14px; }
+  .pesanan { display: grid; gap: 6px; padding: 14px; border: 2px solid #ffd6e8; border-radius: 16px; font-size: 13px; overflow-wrap: anywhere; }
+  .pesanan.beres { border-color: #8bd8a6; background: #f1fcf4; }
+  .baris { display: flex; align-items: flex-start; gap: 4px; }
+  .baris .ms { font-size: 16px; color: #d6106a; }
+  .ringkas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ringkas div { padding: 12px; border-radius: 16px; background: #ffe8f2; font-size: 12px; }
+  .ringkas b { display: block; font-size: 20px; color: #d6106a; }
+  summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; color: #d6106a; }
+  details form { margin-top: 12px; }
+
+  header strong, h2, h3, .profil strong, .gambar b, .harga { font-family: 'Fredoka', 'Nunito', sans-serif; }
 
   @media (max-width: 800px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .burger { display: grid; }
     .tirai { display: block; position: fixed; inset: 0; z-index: 8; border: 0; background: #000a; }
-    .bawah { position: fixed; inset: auto 0 0; z-index: 7; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid #ff9fca66; }
-    .bawah a, .bawah button { display: grid; justify-items: center; border: 0; background: none; color: #4a2438; text-decoration: none; font-size: 20px; }
-    .bawah span { font-size: 11px; }
+    aside { position: fixed; left: 0; z-index: 9; width: min(280px, 82vw); transform: translateX(-100%); visibility: hidden; transition: .25s; }
+    aside.buka { transform: none; visibility: visible; }
+
+    .bawah, .bawah.admin {
+      position: fixed; inset: auto 0 0; transform: none; z-index: 7; width: auto;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid #ff9fca66; border-radius: 0; background: #ffffff; box-shadow: none;
+    }
+    .bawah.admin { grid-template-columns: repeat(5, 1fr); }
     .melayang { display: none; }
     .sambutan { bottom: 84px; }
     .cara li { font-size: 11px; padding: 9px; }
     header .kelola .btn { padding: 8px 10px; font-size: 11px; }
 
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    aside { position: fixed; left: 0; z-index: 9; width: min(280px, 82vw); transform: translateX(-100%); visibility: hidden; transition: .25s; }
-    aside.buka { transform: none; visibility: visible; }
+    /* customer: 2 kolom */
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .isi { padding: 10px; }
+    .isi .kelola { flex-wrap: wrap; }
+    .isi .kelola .btn { flex: 1 1 100%; }
+    /* admin: 1 kolom */
+    .grid.admin { grid-template-columns: minmax(0, 1fr); }
+    .grid.admin .isi .kelola .btn { flex: 1 1 0; }
   }
-  @media (max-width: 380px) {
-    .grid { grid-template-columns: 1fr; }
-  }
-
-  header strong, h2, h3, .profil strong, .gambar b, .harga { font-family: 'Fredoka', 'Nunito', sans-serif; }
-  article { border: 2px solid #ffd6e8; box-shadow: 0 8px 22px #e8398a14; transition: transform .2s; }
-  article:hover { transform: translateY(-4px); }
-  button.foto { width: 100%; padding: 0; border: 0; background: #ffe8f2; }
-  .foto em { position: absolute; right: 10px; bottom: 10px; padding: 3px 10px; border-radius: 20px; background: #4a2438; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
-  .isi .kelola .btn { padding: 9px 6px; font-size: 12px; }
-  .detail { display: grid; gap: 10px; }
-  .detail img { width: 100%; max-height: 55dvh; object-fit: contain; border-radius: 18px; background: #ffe8f2; }
-  .detail h3, .detail p { margin: 0; }
-  .detail p { white-space: pre-line; font-size: 14px; }
-  .detail .kelola .btn { flex: 1; }
-  .burger { display: none; }
-  @media (max-width: 800px) { .burger { display: block; } }
-  .kotak.lebar { width: min(680px, 100%); }
-  .pesanan { display: grid; gap: 6px; padding: 14px; border: 2px solid #ffd6e8; border-radius: 16px; font-size: 13px; overflow-wrap: anywhere; }
-  header, header .kelola { flex-wrap: wrap; }
-  .ringkas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ringkas div { padding: 12px; border-radius: 16px; background: #ffe8f2; font-size: 12px; }
-  .ringkas b { display: block; font-size: 20px; color: #d6106a; }
-  summary { cursor: pointer; font-weight: 700; color: #d6106a; }
-  details form { margin-top: 12px; }
-  .pesanan.beres { border-color: #8bd8a6; background: #f1fcf4; }
 </style>
