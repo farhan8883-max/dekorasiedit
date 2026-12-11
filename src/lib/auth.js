@@ -1,7 +1,7 @@
 
 import { writable } from 'svelte/store';
 import { browser } from '$app/environment';
-import { supabase } from '$lib/supabase';
+import { supabase } from '#lib/supabase';
 
 export const user = writable(null);
 export const authReady = writable(false);
