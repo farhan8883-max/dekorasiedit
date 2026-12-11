@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte';
-  import { supabase } from '#lib/supabase';
+  // import relatif: tidak bergantung pada alias $lib / #lib
+  // (kalau yang kamu pakai supabaseClient.js, ganti jadi '../lib/supabaseClient.js')
+  import { supabase } from '../lib/supabase.js';
 
   // GANTI dengan nomor WhatsApp toko (awali 62, tanpa +, spasi, atau 0)
   const NOMOR_WA = '6285271106448';
@@ -12,6 +14,15 @@
   const KATEGORI = ['Ulang Tahun', 'Perpisahan', 'Aqiqah', 'Wisuda', 'Pengajian', 'Panggung', 'Bakket'];
   const PENANDA = '/storage/v1/object/public/produk-images/';
   const kosong = () => ({ nama: '', harga: '', rating: 0, kategori: 'Ulang Tahun', deskripsi: '' });
+  const orderKosong = () => ({ nama: '', tanggal: '', alamat: '', catatan: '' });
+  const bookingKosong = () => ({ nama: '', tanggal_acara: '', produk_nama: '', harga: '', alamat: '' });
+
+  const kode = (p) => '#' + String(p.nomor).padStart(3, '0');
+  const PUTUS = 'Tidak bisa terhubung ke server. Cek internet, matikan VPN/AdBlock, lalu coba lagi.';
+  const jelas = (e) => (/failed to fetch|network/i.test(e?.message) ? PUTUS : e?.message);
+  const rupiah = (n) =>
+    new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
+  const linkWA = (teks) => `https://wa.me/${NOMOR_WA}?text=${encodeURIComponent(teks)}`;
 
   let produk = $state([]);
   let memuat = $state(true);
@@ -21,16 +32,45 @@
   let slide = $state(0);
   let sambutan = $state(true);
   let dipilih = $state(null);
-  let order = $state({ nama: '', tanggal: '', alamat: '', catatan: '' });
+  let order = $state(orderKosong());
   let hariIni = $state('');
   let menu = $state(false);
 
+  let user = $state(null);
+  let isAdmin = $state(false);
+  let modal = $state(''); // '', 'login', 'produk', 'lihat', 'pesan', 'jual'
+  let email = $state('');
+  let sandi = $state('');
+  let modeDaftar = $state(false);
+  let pesanAuth = $state('');
+  let sibuk = $state(false);
+  let galat = $state('');
+  let info = $state('');
+
+  let form = $state(kosong());
+  let editId = $state(null);
+  let fotoLama = $state('');
+  let fileFoto = $state(null);
+  let preview = $state('');
+
   let jual = $state([]);
+  let booking = $state(bookingKosong());
+
   const selesai = $derived(jual.filter((j) => j.status === 'Selesai'));
   const menunggu = $derived(jual.filter((j) => j.status !== 'Selesai' && j.status !== 'Batal'));
   const pendapatan = $derived(selesai.reduce((t, j) => t + Number(j.harga), 0));
-  const bookingKosong = () => ({ nama: '', tanggal_acara: '', produk_nama: '', harga: '', alamat: '' });
-  let booking = $state(bookingKosong());
+
+  const diTab = $derived(produk.filter((p) => (p.kategori === 'Bakket') === (tab === 'Bakket')));
+  const daftarKategori = $derived(['Semua', ...KATEGORI.filter((k) => k !== 'Bakket')]);
+  const tampil = $derived(
+    diTab.filter(
+      (p) =>
+        (p.nama || '').toLowerCase().includes(cari.trim().toLowerCase()) &&
+        (aktif === 'Semua' || p.kategori === aktif)
+    )
+  );
+  const iklan = $derived(produk.filter((p) => p.gambar_url).slice(0, 5));
+  const kini = $derived(iklan.length ? iklan[slide % iklan.length] : null);
 
   async function catat(e) {
     e.preventDefault();
@@ -60,7 +100,7 @@
     modal = 'jual';
     const { data, error } = await supabase.from('penjualan').select('*').order('id', { ascending: false });
     if (error) galat = jelas(error);
-    else jual = data;
+    else jual = data ?? [];
   }
 
   async function ubahJual(j, isi) {
@@ -102,45 +142,6 @@
     return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
   }
 
-  const kode = (p) => '#' + String(p.nomor).padStart(3, '0');
-  const PUTUS = 'Tidak bisa terhubung ke server. Cek internet, matikan VPN/AdBlock, lalu coba lagi.';
-  const jelas = (e) => (/failed to fetch|network/i.test(e?.message) ? PUTUS : e?.message);
-
-
-  let user = $state(null);
-  let isAdmin = $state(false);
-  let modal = $state(''); // '', 'login', 'produk'
-  let email = $state('');
-  let sandi = $state('');
-  let modeDaftar = $state(false);
-  let pesanAuth = $state('');
-  let sibuk = $state(false);
-  let galat = $state('');
-  let info = $state('');
-
-  let form = $state(kosong());
-  let editId = $state(null);
-  let fotoLama = $state('');
-  let fileFoto = $state(null);
-  let preview = $state('');
-
-  const diTab = $derived(produk.filter((p) => (p.kategori === 'Bakket') === (tab === 'Bakket')));
-  const daftarKategori = $derived(['Semua', ...KATEGORI.filter((k) => k !== 'Bakket')]);
-  const tampil = $derived(
-    diTab.filter(
-      (p) =>
-        (p.nama || '').toLowerCase().includes(cari.trim().toLowerCase()) &&
-        (aktif === 'Semua' || p.kategori === aktif)
-    )
-  );
-  const iklan = $derived(produk.filter((p) => p.gambar_url).slice(0, 5));
-  const kini = $derived(iklan.length ? iklan[slide % iklan.length] : null);
-
-  const rupiah = (n) =>
-    new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
-
-  const linkWA = (teks) => `https://wa.me/${NOMOR_WA}?text=${encodeURIComponent(teks)}`;
-
   function lihat(p) {
     dipilih = p;
     galat = '';
@@ -159,7 +160,9 @@
       galat = 'Isi nama dan alamat dengan lengkap.';
       return;
     }
-    const barang = dipilih ? `${kode(dipilih)} - ${dipilih.nama} (${rupiah(dipilih.harga)})${dipilih.gambar_url ? '\\nFoto: ' + dipilih.gambar_url : ''}` : 'Custom Dekorasi';
+    const barang = dipilih
+      ? `${kode(dipilih)} - ${dipilih.nama} (${rupiah(dipilih.harga)})${dipilih.gambar_url ? '\nFoto: ' + dipilih.gambar_url : ''}`
+      : 'Custom Dekorasi';
     const tanggal = order.tanggal.split('-').reverse().join('-');
     const teks = `Halo Projeck Hafiz, saya mau pesan.\n\nPesanan: ${barang}\nNama lengkap: ${order.nama.trim()}\nTanggal acara: ${tanggal}\nAlamat lengkap: ${order.alamat.trim()}\nCatatan: ${order.catatan.trim() || '-'}`;
     window.open(linkWA(teks), '_blank', 'noopener');
@@ -170,9 +173,12 @@
         tanggal_acara: order.tanggal,
         alamat: order.alamat.trim(),
         catatan: order.catatan.trim(),
-        produk_nomor: dipilih?.nomor ?? null
+        produk_nomor: dipilih?.nomor ?? null,
+        produk_nama: dipilih?.nama ?? 'Custom Dekorasi',
+        harga: Number(dipilih?.harga) || 0
       })
       .then(({ error }) => error && console.warn('Pesanan tidak tersimpan:', error.message));
+    order = orderKosong();
     modal = '';
   }
 
@@ -332,8 +338,7 @@
       let gambar_url = fotoLama || null;
       if (fileFoto) {
         const berkas = await kecilkan(fileFoto);
-        const ext = 'jpg';
-        pathBaru = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        pathBaru = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
         const { error } = await supabase.storage.from('produk-images').upload(pathBaru, berkas);
         if (error) throw error;
         gambar_url = supabase.storage.from('produk-images').getPublicUrl(pathBaru).data.publicUrl;
@@ -445,7 +450,7 @@
     </ol>
 
     <div class="tabs" id="produk">
-      {#each [['Dekorasi', '🎈 Dekorasi'], ['Bakket', '🎁 Bakket/asset']] as [id, label]}
+      {#each [['Dekorasi', '🎈 Dekorasi'], ['Bakket', '🎁 Bakket/asset']] as [id, label] (id)}
         <button class="pil" class:on={tab === id} onclick={() => { tab = id; aktif = 'Semua'; }}>{label}</button>
       {/each}
     </div>
@@ -454,7 +459,7 @@
       <input type="search" placeholder="🔍 Cari produk..." aria-label="Cari produk" bind:value={cari} />
       {#if tab === 'Dekorasi'}
         <div class="chips">
-          {#each daftarKategori as k}
+          {#each daftarKategori as k (k)}
             <button class="pil" class:on={aktif === k} onclick={() => (aktif = k)}>{k}</button>
           {/each}
         </div>
@@ -522,8 +527,8 @@
 
 {#if modal}
   <div class="overlay">
-    <div class="kotak" class:lebar={modal === 'jual'} role="dialog" aria-modal="true">
-      {#if modal === 'lihat'}
+    <div class="kotak" class:lebar={modal === 'jual'} role="dialog" aria-modal="true" tabindex="-1">
+      {#if modal === 'lihat' && dipilih}
         <div class="detail">
           {#if dipilih.gambar_url}<img src={dipilih.gambar_url} alt={dipilih.nama} />{/if}
           <small>Produk {kode(dipilih)} · {dipilih.kategori}</small>
@@ -614,7 +619,7 @@
             {modeDaftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}
           </button>
         </form>
-      {:else if isAdmin}
+      {:else if modal === 'produk' && isAdmin}
         <form onsubmit={simpan}>
           <h3>{editId ? 'Edit barang' : 'Tambah barang'}</h3>
           <label>Nama <input bind:value={form.nama} required maxlength="120" /></label>
@@ -622,7 +627,7 @@
           <label>Rating (0 - 5) <input type="number" min="0" max="5" step="0.1" bind:value={form.rating} /></label>
           <label>Kategori
             <select bind:value={form.kategori}>
-              {#each KATEGORI as k}<option>{k}</option>{/each}
+              {#each KATEGORI as k (k)}<option>{k}</option>{/each}
             </select>
           </label>
           <label>Deskripsi <textarea rows="3" bind:value={form.deskripsi}></textarea></label>
@@ -681,7 +686,7 @@
   .isi h2 { margin: 0; font-size: 15px; }
   .isi p { flex: 1; margin: 0; color: #8a6275; font-size: 12px; }
   .rating { color: #c27c00; font-size: 12px; }
-  .harga { color: #ff9fca; font-size: 17px; }
+  .harga { color: #d6106a; font-size: 17px; }
 
   .btn { padding: 10px 14px; border: 1px solid #f0147a; border-radius: 30px; font-size: 13px; font-weight: 700; }
   .btn.garis { background: transparent; color: #d6106a; }
@@ -734,7 +739,6 @@
   }
 
   header strong, h2, h3, .profil strong, .gambar b, .harga { font-family: 'Fredoka', 'Nunito', sans-serif; }
-  .harga { color: #d6106a; }
   article { border: 2px solid #ffd6e8; box-shadow: 0 8px 22px #e8398a14; transition: transform .2s; }
   article:hover { transform: translateY(-4px); }
   button.foto { width: 100%; padding: 0; border: 0; background: #ffe8f2; }
